@@ -1,32 +1,39 @@
 const User = require('../models/User')
 const bcrypt = require('bcrypt')
+const createUserToken = require('../helpers/create-user-token')
 
 module.exports = class UserController {
     static async register(req, res) {
       const {name, email, phone, password, confirmpassword } = req.body
     
-      if(name){
-        res.status(422).json({ message: 'Nome é orbigatório'})
+      if(!name){
+        res.status(422).json({ message : 'Nome é obrigatório'})
+        return
       }
 
-      if(email){
-        res.status(422).json({ message: 'Email é orbigatório'})
+      if(!email){
+        res.status(422).json({ message : 'Email é obrigatório'})
+        return
       }
 
       if(!phone){
-        res.status(422).json({ message: 'Telefone é orbigatório'})
+        res.status(422).json({ message : 'Telefone é obrigatório'})
+        return
       }
       
       if(!password){
-        res.status(422).json({ message: 'Senha é orbigatório'})
+        res.status(422).json({ message : 'Senha é obrigatório'})
+        return
       }
 
-      if(confirmpassword){
-        res.status(422).json({ message: 'Confirmação de senha é orbigatório'})
+      if(!confirmpassword){
+        res.status(422).json({ message : 'Confirmação de senha é obrigatório'})
+        return
       }
 
       if(password !== confirmpassword){
         res.status(422).json({ message: 'As senhas não coincidem'})
+        return
       }
 
       const userExists = await User.findOne({email: email})
@@ -48,9 +55,8 @@ module.exports = class UserController {
 
       try{
         const newUser = await user.save()
-        res.status(201).json({message:'Usuário criado no Get Pet',
-            newUser
-        })
+        await createUserToken(newUser, req, res)
+
         } catch (error) {
             res.status(503).json({message: error})
         }
