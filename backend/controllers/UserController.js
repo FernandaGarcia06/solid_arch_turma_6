@@ -2,7 +2,8 @@ const User = require('../models/User')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const createUserToken = require('../helpers/create-user-token')
-const getToken = require('../helpers/get-token')
+const getToken = require('../helpers/get-tokens')
+const getUserByToken = require('../helpers/get-user-by-token')
 
 
 module.exports = class UserController {
@@ -113,6 +114,7 @@ module.exports = class UserController {
 
       static async getUserById(req, res){
         const id = req.params.id
+
         const user = await User.findById(id)
 
         if (!user) {
@@ -121,14 +123,61 @@ module.exports = class UserController {
           })
           return
         }
-        res.status(200).json({ user })
+        res.status(200).json({user})
+      }
+      static async editUser(req, res) {
+        const id = req.params.id
+         const token = getToken(req)
+        const user = await getUserByToken(token)
+
+        const {name, email, phone, password, confirmpassword} = req.body
+        let image =''
+
+    if(!name){
+        res.status(422).json({ message : 'Nome é obrigatório'})
+        return
       }
 
-      static async editUser(req, res) {
-        res.status(200).json({
-          message: 'Usuário atualizado com sucesso'
-        })
+      if(!email){
+        res.status(422).json({ message : 'Email é obrigatório'})
+        return
       }
-    }
+
+      if(!phone){
+        res.status(422).json({ message : 'Telefone é obrigatório'})
+        return
+      }
+      
+      if(!password){
+        res.status(422).json({ message : 'Senha é obrigatório'})
+        return
+      }
+
+      if(!confirmpassword){
+        res.status(422).json({ message : 'Confirmação de senha é obrigatório'})
+        return
+      }
+
+      if(password !== confirmpassword){
+        res.status(422).json({ message: 'As senhas não coincidem'})
+        return
+      }
+
+      const userExists = await User.findOne({ email: email})
+
+      if (userExists.email === email && userExists){
+        res.status(422).json({message: 'Existe um problema de chave e-mail com a adição'})
+        return
+      }
+
+      const salt = await bcrypt.genSalt(12)
+      const passwordHash = await bcrypt.hash(password, salt)
+
+
+
+      
+   }
+}
+
 
   
